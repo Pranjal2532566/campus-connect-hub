@@ -62,7 +62,7 @@ export function SiteHeader() {
             </div>
           ) : (
             <Button asChild size="sm" className="hidden sm:inline-flex">
-              <Link to="/auth">Sign in</Link>
+              <Link to="/auth" search={{ redirect: undefined }}>Sign in</Link>
             </Button>
           )}
           <Sheet>
@@ -94,6 +94,7 @@ export function SiteHeader() {
                 ) : (
                   <Link
                     to="/auth"
+                    search={{ redirect: undefined }}
                     className="mt-2 rounded-lg bg-primary px-3 py-2.5 text-sm font-semibold text-primary-foreground"
                   >
                     Sign in
