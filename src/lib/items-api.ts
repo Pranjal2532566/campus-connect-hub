@@ -82,10 +82,10 @@ export type NewItemInput = {
   building: string;
   location: string;
   date: string;
-  time?: string;
-  color?: string;
-  brand?: string;
-  reward?: string;
+  time?: string | undefined;
+  color?: string | undefined;
+  brand?: string | undefined;
+  reward?: string | undefined;
   contactPhone: string;
   contactEmail: string;
   photos: string[];

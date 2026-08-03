@@ -9,7 +9,7 @@ export function ItemPhoto({
   className = "",
   iconSize = "size-8",
 }: {
-  path?: string;
+  path?: string | undefined;
   category: string;
   alt: string;
   className?: string;

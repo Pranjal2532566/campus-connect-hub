@@ -97,7 +97,7 @@ function ItemPage() {
       <div className="mt-6 grid gap-8 lg:grid-cols-[1.6fr_1fr]">
         <article className="glass rounded-3xl p-6 sm:p-8">
           <ItemPhoto
-            path={item.photos[0]}
+            path={item.photos[0] ?? undefined}
             category={item.category}
             alt={item.title}
             className="aspect-[16/9] w-full rounded-2xl"
@@ -188,7 +188,10 @@ function ItemPage() {
               variant="outline"
               className="w-full gap-2"
               onClick={async () => {
-                if (!user) return toast.error("Sign in to submit a claim");
+                if (!user) {
+                  toast.error("Sign in to submit a claim");
+                  return;
+                }
                 try {
                   await createClaim(item.id, user.id, "I believe this item belongs to me.");
                   toast.success("Claim submitted for review", {

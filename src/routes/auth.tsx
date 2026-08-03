@@ -12,7 +12,7 @@ import { useAuth } from "@/hooks/use-auth";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (search: Record<string, unknown>) => ({
-    redirect: typeof search.redirect === "string" ? search.redirect : undefined,
+    redirect: typeof search['redirect'] === "string" ? (search['redirect'] as string) : undefined,
   }),
   head: () => ({
     meta: [
@@ -57,7 +57,10 @@ function AuthPage() {
       password: String(data.get("password")),
     });
     setBusy(false);
-    if (error) return toast.error("Sign in failed", { description: error.message });
+    if (error) {
+      toast.error("Sign in failed", { description: error.message });
+      return;
+    }
     toast.success("Welcome back");
   }
 
@@ -78,7 +81,10 @@ function AuthPage() {
       },
     });
     setBusy(false);
-    if (error) return toast.error("Registration failed", { description: error.message });
+    if (error) {
+      toast.error("Registration failed", { description: error.message });
+      return;
+    }
     if (!result.session) {
       setAwaitingConfirm(true);
       toast.success("Check your college email", {
@@ -102,7 +108,10 @@ function AuthPage() {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/reset-password`,
     });
-    if (error) return toast.error("Could not send reset link", { description: error.message });
+    if (error) {
+      toast.error("Could not send reset link", { description: error.message });
+      return;
+    }
     toast.success("Reset link sent", { description: "Check your inbox." });
   }
 
