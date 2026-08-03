@@ -12,7 +12,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ItemCard } from "@/components/item-card";
-import { buildings, categories, items } from "@/lib/items";
+import { useQuery } from "@tanstack/react-query";
+import { buildings, categories } from "@/lib/items";
+import { fetchItems } from "@/lib/items-api";
 
 export const Route = createFileRoute("/search")({
   head: () => ({
@@ -36,6 +38,7 @@ export const Route = createFileRoute("/search")({
 const ALL = "all";
 
 function SearchPage() {
+  const { data: items = [] } = useQuery({ queryKey: ["items"], queryFn: fetchItems });
   const [q, setQ] = useState("");
   const [category, setCategory] = useState(ALL);
   const [building, setBuilding] = useState(ALL);
@@ -56,7 +59,7 @@ function SearchPage() {
           (date === "" || i.date === date)
         );
       }),
-    [q, category, building, type, status, date],
+    [items, q, category, building, type, status, date],
   );
 
   const reset = () => {

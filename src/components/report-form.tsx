@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ImagePlus, Send } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { ImagePlus, Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,36 +14,91 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { buildings, categories, type ItemType } from "@/lib/items";
+import { createItem, uploadPhotos } from "@/lib/items-api";
+import { useAuth } from "@/hooks/use-auth";
 
 export function ReportForm({ type }: { type: ItemType }) {
-  const [photos, setPhotos] = useState<string[]>([]);
   const lost = type === "lost";
+  const navigate = useNavigate();
+  const { user, displayName, profile, loading } = useAuth();
+  const [files, setFiles] = useState<File[]>([]);
+  const [category, setCategory] = useState("");
+  const [building, setBuilding] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  if (!loading && !user) {
+    return (
+      <div className="glass flex flex-col items-center gap-4 rounded-3xl p-10 text-center">
+        <h2 className="font-display text-lg font-bold">Sign in to file a report</h2>
+        <p className="max-w-sm text-sm text-muted-foreground">
+          Reports are tied to a verified campus account so claims stay trustworthy.
+        </p>
+        <Button onClick={() => navigate({ to: "/auth", search: { redirect: `/report-${type}` } })}>
+          Sign in or register
+        </Button>
+      </div>
+    );
+  }
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!user) return;
+    const form = e.currentTarget;
+    const data = new FormData(form);
+    if (!category || !building) {
+      toast.error("Please choose a category and building");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const photos = files.length ? await uploadPhotos(user.id, files) : [];
+      const id = await createItem(user.id, {
+        type,
+        title: String(data.get("title") ?? ""),
+        category,
+        description: String(data.get("description") ?? ""),
+        building,
+        location: String(data.get("location") ?? ""),
+        date: String(data.get("date") ?? ""),
+        time: String(data.get("time") ?? "") || undefined,
+        color: String(data.get("color") ?? "") || undefined,
+        brand: String(data.get("brand") ?? "") || undefined,
+        reward: String(data.get("reward") ?? "") || undefined,
+        contactPhone: String(data.get("phone") ?? ""),
+        contactEmail: String(data.get("email") ?? ""),
+        photos,
+        reporterName: displayName,
+      });
+      toast.success(lost ? "Lost item report submitted" : "Found item report submitted", {
+        description: "Smart matching is scanning the opposite list right now.",
+      });
+      navigate({ to: "/item/$id", params: { id } });
+    } catch (err) {
+      toast.error("Could not submit report", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   return (
-    <form
-      className="glass space-y-6 rounded-3xl p-6 sm:p-8"
-      onSubmit={(e) => {
-        e.preventDefault();
-        toast.success(
-          lost ? "Lost item report submitted" : "Found item report submitted",
-          {
-            description:
-              "Our smart matching will scan the opposite list and notify you if a possible match appears.",
-          },
-        );
-        (e.target as HTMLFormElement).reset();
-        setPhotos([]);
-      }}
-    >
+    <form className="glass space-y-6 rounded-3xl p-6 sm:p-8" onSubmit={onSubmit}>
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="space-y-2 sm:col-span-2">
           <Label htmlFor="title">Item name</Label>
-          <Input id="title" required placeholder="e.g. Black iPhone 13 with blue case" />
+          <Input
+            id="title"
+            name="title"
+            required
+            maxLength={120}
+            placeholder="e.g. Black iPhone 13 with blue case"
+          />
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="category">Category</Label>
-          <Select required name="category">
+          <Select value={category} onValueChange={setCategory}>
             <SelectTrigger id="category">
               <SelectValue placeholder="Select category" />
             </SelectTrigger>
@@ -58,7 +114,7 @@ export function ReportForm({ type }: { type: ItemType }) {
 
         <div className="space-y-2">
           <Label htmlFor="building">Building</Label>
-          <Select required name="building">
+          <Select value={building} onValueChange={setBuilding}>
             <SelectTrigger id="building">
               <SelectValue placeholder="Select building" />
             </SelectTrigger>
@@ -76,6 +132,7 @@ export function ReportForm({ type }: { type: ItemType }) {
           <Label htmlFor="description">Description</Label>
           <Textarea
             id="description"
+            name="description"
             required
             rows={4}
             maxLength={1000}
@@ -84,20 +141,32 @@ export function ReportForm({ type }: { type: ItemType }) {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="date">{lost ? "Date lost" : "Date found"}</Label>
-          <Input id="date" type="date" required />
+          <Label htmlFor="color">Colour (optional)</Label>
+          <Input id="color" name="color" maxLength={40} placeholder="e.g. Black" />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="time">Time {lost ? "(optional)" : "(optional)"}</Label>
-          <Input id="time" type="time" />
+          <Label htmlFor="brand">Brand (optional)</Label>
+          <Input id="brand" name="brand" maxLength={40} placeholder="e.g. Apple" />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="date">{lost ? "Date lost" : "Date found"}</Label>
+          <Input id="date" name="date" type="date" required />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="time">Time (optional)</Label>
+          <Input id="time" name="time" type="time" />
         </div>
 
         <div className="space-y-2 sm:col-span-2">
           <Label htmlFor="location">{lost ? "Exact place lost" : "Exact place found"}</Label>
           <Input
             id="location"
+            name="location"
             required
+            maxLength={200}
             placeholder="e.g. Library — 2nd floor reading hall, near window seats"
           />
         </div>
@@ -106,23 +175,32 @@ export function ReportForm({ type }: { type: ItemType }) {
           <Label htmlFor="phone">Contact number</Label>
           <Input
             id="phone"
+            name="phone"
             type="tel"
             required
             inputMode="tel"
             pattern="[0-9+ ]{8,15}"
+            defaultValue={profile?.phone ?? ""}
             placeholder="+91 98765 43210"
           />
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="email">College email</Label>
-          <Input id="email" type="email" required placeholder="you@campus.edu" />
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            required
+            defaultValue={profile?.email ?? user?.email ?? ""}
+            placeholder="you@campus.edu"
+          />
         </div>
 
         {lost && (
           <div className="space-y-2 sm:col-span-2">
             <Label htmlFor="reward">Reward (optional)</Label>
-            <Input id="reward" placeholder="e.g. ₹500" />
+            <Input id="reward" name="reward" maxLength={40} placeholder="e.g. ₹500" />
           </div>
         )}
 
@@ -142,16 +220,18 @@ export function ReportForm({ type }: { type: ItemType }) {
             accept="image/*"
             multiple
             className="sr-only"
-            onChange={(e) => setPhotos(Array.from(e.target.files ?? []).map((f) => f.name))}
+            onChange={(e) =>
+              setFiles(Array.from(e.target.files ?? []).filter((f) => f.size <= 5 * 1024 * 1024))
+            }
           />
-          {photos.length > 0 && (
+          {files.length > 0 && (
             <ul className="flex flex-wrap gap-2 pt-1">
-              {photos.map((p) => (
+              {files.map((f) => (
                 <li
-                  key={p}
+                  key={f.name}
                   className="rounded-full bg-secondary px-3 py-1 text-xs text-secondary-foreground"
                 >
-                  {p}
+                  {f.name}
                 </li>
               ))}
             </ul>
@@ -163,8 +243,9 @@ export function ReportForm({ type }: { type: ItemType }) {
         <p className="text-xs text-muted-foreground">
           Your phone number stays hidden until you accept a claim request.
         </p>
-        <Button type="submit" size="lg" className="gap-2">
-          <Send className="size-4" /> Submit report
+        <Button type="submit" size="lg" className="gap-2" disabled={submitting}>
+          {submitting ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+          {submitting ? "Submitting…" : "Submit report"}
         </Button>
       </div>
     </form>
