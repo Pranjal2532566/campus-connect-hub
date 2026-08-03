@@ -3,6 +3,13 @@ import { Menu, Search, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { useAuth } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
+
+async function signOut() {
+  await supabase.auth.signOut();
+  window.location.assign("/");
+}
 
 const nav = [
   { to: "/", label: "Home" },
@@ -13,6 +20,7 @@ const nav = [
 ];
 
 export function SiteHeader() {
+  const { user, displayName } = useAuth();
   return (
     <header className="sticky top-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur-xl">
       <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-3">
@@ -45,9 +53,18 @@ export function SiteHeader() {
             ))}
           </nav>
           <ThemeToggle />
-          <Button asChild size="sm" className="hidden sm:inline-flex">
-            <Link to="/auth">Sign in</Link>
-          </Button>
+          {user ? (
+            <div className="hidden items-center gap-2 sm:flex">
+              <span className="max-w-32 truncate text-sm font-medium">{displayName}</span>
+              <Button size="sm" variant="outline" onClick={signOut}>
+                Sign out
+              </Button>
+            </div>
+          ) : (
+            <Button asChild size="sm" className="hidden sm:inline-flex">
+              <Link to="/auth" search={{ redirect: undefined }}>Sign in</Link>
+            </Button>
+          )}
           <Sheet>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open menu">
@@ -66,12 +83,23 @@ export function SiteHeader() {
                     {n.label}
                   </Link>
                 ))}
-                <Link
-                  to="/auth"
-                  className="mt-2 rounded-lg bg-primary px-3 py-2.5 text-sm font-semibold text-primary-foreground"
-                >
-                  Sign in
-                </Link>
+                {user ? (
+                  <button
+                    type="button"
+                    onClick={signOut}
+                    className="mt-2 rounded-lg bg-primary px-3 py-2.5 text-left text-sm font-semibold text-primary-foreground"
+                  >
+                    Sign out
+                  </button>
+                ) : (
+                  <Link
+                    to="/auth"
+                    search={{ redirect: undefined }}
+                    className="mt-2 rounded-lg bg-primary px-3 py-2.5 text-sm font-semibold text-primary-foreground"
+                  >
+                    Sign in
+                  </Link>
+                )}
                 <Link
                   to="/search"
                   className="mt-1 flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-muted-foreground"

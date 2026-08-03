@@ -4,7 +4,9 @@ import { ArrowRight, PackageSearch, Quote, Search, Sparkles } from "lucide-react
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ItemCard } from "@/components/item-card";
-import { categories, items } from "@/lib/items";
+import { useQuery } from "@tanstack/react-query";
+import { categories } from "@/lib/items";
+import { fetchItems } from "@/lib/items-api";
 import heroImage from "@/assets/campus-hero.jpg";
 
 export const Route = createFileRoute("/")({
@@ -51,8 +53,10 @@ const testimonials = [
 function Index() {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
+  const { data: items = [] } = useQuery({ queryKey: ["items"], queryFn: fetchItems });
   const lost = items.filter((i) => i.type === "lost").slice(0, 3);
   const found = items.filter((i) => i.type === "found").slice(0, 3);
+  const returned = items.filter((i) => i.status === "returned").length;
 
   return (
     <div>
@@ -121,9 +125,9 @@ function Index() {
       <section className="mx-auto max-w-6xl px-4 py-20">
         <div className="grid gap-4 sm:grid-cols-3">
           {[
-            { label: "Total lost items reported", value: "1,248" },
-            { label: "Total found items logged", value: "962" },
-            { label: "Successfully returned", value: "847" },
+            { label: "Total lost items reported", value: String(items.filter((i) => i.type === "lost").length) },
+            { label: "Total found items logged", value: String(items.filter((i) => i.type === "found").length) },
+            { label: "Successfully returned", value: String(returned) },
           ].map((s) => (
             <div key={s.label} className="glass hover-lift rounded-3xl p-7 text-center">
               <p className="font-display text-4xl font-extrabold text-gradient">{s.value}</p>

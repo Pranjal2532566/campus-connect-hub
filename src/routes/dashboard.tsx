@@ -3,7 +3,10 @@ import { Bell, MessageCircle, Pencil, Settings, Trash2, TrendingUp } from "lucid
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { items, statusLabel } from "@/lib/items";
+import { useQuery } from "@tanstack/react-query";
+import { statusLabel } from "@/lib/items";
+import { fetchMyItems } from "@/lib/items-api";
+import { useAuth } from "@/hooks/use-auth";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
@@ -49,6 +52,12 @@ const messages = [
 ];
 
 function DashboardPage() {
+  const { user } = useAuth();
+  const { data: items = [] } = useQuery({
+    queryKey: ["my-items", user?.id],
+    queryFn: () => fetchMyItems(user!.id),
+    enabled: Boolean(user),
+  });
   const myLost = items.filter((i) => i.type === "lost").slice(0, 3);
   const myFound = items.filter((i) => i.type === "found").slice(0, 3);
 

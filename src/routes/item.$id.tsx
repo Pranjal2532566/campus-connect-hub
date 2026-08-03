@@ -1,4 +1,5 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
   CalendarDays,
@@ -12,31 +13,24 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ItemCard } from "@/components/item-card";
-import { categoryIcon, getItem, possibleMatches, statusLabel, type Item } from "@/lib/items";
+import { categoryIcon, possibleMatches, statusLabel } from "@/lib/items";
+import { ItemPhoto } from "@/components/item-photo";
+import { createClaim, fetchItem, fetchItems } from "@/lib/items-api";
+import { useAuth } from "@/hooks/use-auth";
 
 export const Route = createFileRoute("/item/$id")({
-  loader: ({ params }) => {
-    const item = getItem(params.id);
-    if (!item) throw notFound();
-    return { item };
-  },
-  head: ({ loaderData }) => {
-    if (!loaderData) {
-      return {
-        meta: [{ title: "Item unavailable | Campus Lost & Found" }, { name: "robots", content: "noindex" }],
-      };
-    }
-    const { item } = loaderData;
-    const title = `${item.title} — ${item.type === "lost" ? "Lost" : "Found"} | Campus Portal`;
-    return {
-      meta: [
-        { title },
-        { name: "description", content: item.description.slice(0, 155) },
-        { property: "og:title", content: title },
-        { property: "og:description", content: item.description.slice(0, 155) },
-      ],
-    };
-  },
+  head: () => ({
+    meta: [
+      { title: "Item report | Campus Lost & Found" },
+      {
+        name: "description",
+        content:
+          "View a lost or found item report, see smart matches and verify the handover with a QR code.",
+      },
+      { property: "og:title", content: "Item report | Campus Lost & Found" },
+      { property: "og:description", content: "Lost and found report details, matches and QR verification." },
+    ],
+  }),
   component: ItemPage,
   notFoundComponent: () => (
     <div className="mx-auto max-w-xl px-4 py-24 text-center">
@@ -68,9 +62,28 @@ function PseudoQr({ seed }: { seed: string }) {
 }
 
 function ItemPage() {
-  const { item } = Route.useLoaderData() as { item: Item };
+  const { id } = Route.useParams();
+  const { user } = useAuth();
+  const { data: item, isLoading } = useQuery({ queryKey: ["item", id], queryFn: () => fetchItem(id) });
+  const { data: all = [] } = useQuery({ queryKey: ["items"], queryFn: fetchItems });
+
+  if (isLoading) {
+    return <p className="mx-auto max-w-6xl px-4 py-24 text-center text-muted-foreground">Loading report…</p>;
+  }
+  if (!item) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-24 text-center">
+        <h1 className="text-2xl font-extrabold">Report not found</h1>
+        <p className="mt-2 text-muted-foreground">This report may have been closed or removed.</p>
+        <Button asChild className="mt-6">
+          <Link to="/search">Back to search</Link>
+        </Button>
+      </div>
+    );
+  }
+
   const Icon = categoryIcon(item.category);
-  const matches = possibleMatches(item);
+  const matches = possibleMatches(item, all);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
@@ -83,9 +96,13 @@ function ItemPage() {
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[1.6fr_1fr]">
         <article className="glass rounded-3xl p-6 sm:p-8">
-          <div className="surface-grid grid aspect-[16/9] place-items-center rounded-2xl bg-primary-soft">
-            <Icon className="size-20 text-primary" />
-          </div>
+          <ItemPhoto
+            path={item.photos[0] ?? undefined}
+            category={item.category}
+            alt={item.title}
+            className="aspect-[16/9] w-full rounded-2xl"
+            iconSize="size-20"
+          />
 
           <div className="mt-6 flex flex-wrap gap-2">
             <Badge
@@ -102,7 +119,7 @@ function ItemPage() {
             <Badge variant="outline" className="border-primary/30 text-primary">
               {statusLabel[item.status]}
             </Badge>
-            <Badge variant="outline">Report #{item.id}</Badge>
+            <Badge variant="outline">Report #{item.id.slice(0, 8)}</Badge>
           </div>
 
           <h1 className="mt-4 text-3xl font-extrabold sm:text-4xl">{item.title}</h1>
@@ -158,9 +175,11 @@ function ItemPage() {
             <Button
               className="w-full gap-2"
               onClick={() =>
-                toast.success("Secure chat request sent", {
-                  description: "You will be notified when the other person accepts.",
-                })
+                user
+                  ? toast.success("Secure chat request sent", {
+                      description: "You will be notified when the other person accepts.",
+                    })
+                  : toast.error("Sign in to contact the reporter")
               }
             >
               <MessageCircle className="size-4" /> Contact securely
@@ -168,11 +187,22 @@ function ItemPage() {
             <Button
               variant="outline"
               className="w-full gap-2"
-              onClick={() =>
-                toast("Claim submitted for review", {
-                  description: "The security office will verify your ownership proof.",
-                })
-              }
+              onClick={async () => {
+                if (!user) {
+                  toast.error("Sign in to submit a claim");
+                  return;
+                }
+                try {
+                  await createClaim(item.id, user.id, "I believe this item belongs to me.");
+                  toast.success("Claim submitted for review", {
+                    description: "The security office will verify your ownership proof.",
+                  });
+                } catch (err) {
+                  toast.error("Could not submit claim", {
+                    description: err instanceof Error ? err.message : "Please try again.",
+                  });
+                }
+              }}
             >
               <ShieldAlert className="size-4" /> Report a claim
             </Button>
@@ -184,7 +214,7 @@ function ItemPage() {
             </h2>
             <PseudoQr seed={item.id} />
             <p className="text-xs text-muted-foreground">
-              Show this at the security desk to verify report #{item.id}.
+              Show this at the security desk to verify report #{item.id.slice(0, 8)}.
             </p>
           </div>
         </aside>
