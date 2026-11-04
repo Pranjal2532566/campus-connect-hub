@@ -28,13 +28,13 @@ export function ItemPhoto({
     }
     (async () => {
       try {
-        // The server signs photo URLs only for approved items or the file's
-        // owner, so attach the session token when there is one.
         const { data } = await supabase.auth.getSession();
         const token = data.session?.access_token;
+        const headers: Record<string, string> = {};
+        if (token) headers.Authorization = `Bearer ${token}`;
         const res = await fetch(
           `/api/public/item-photo?itemId=${encodeURIComponent(itemId)}&path=${encodeURIComponent(path)}`,
-          { headers: token ? { Authorization: `Bearer ${token}` } : undefined },
+          { headers },
         );
         if (!res.ok) throw new Error("photo request failed");
         const json = (await res.json()) as { url: string | null };
