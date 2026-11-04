@@ -31,7 +31,7 @@ export function ItemPhoto({
         const { data } = await supabase.auth.getSession();
         const token = data.session?.access_token;
         const headers: Record<string, string> = {};
-        if (token) headers.Authorization = `Bearer ${token}`;
+        if (token) headers["Authorization"] = `Bearer ${token}`;
         const res = await fetch(
           `/api/public/item-photo?itemId=${encodeURIComponent(itemId)}&path=${encodeURIComponent(path)}`,
           { headers },
