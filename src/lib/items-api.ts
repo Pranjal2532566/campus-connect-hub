@@ -146,10 +146,6 @@ export async function uploadPhotos(userId: string, files: File[]): Promise<strin
   return paths;
 }
 
-export async function signedPhotoUrl(path: string): Promise<string | null> {
-  const { data } = await supabase.storage.from("item-photos").createSignedUrl(path, 60 * 60);
-  return data?.signedUrl ?? null;
-}
 
 /* ---------- claims, messages, notifications ---------- */
 

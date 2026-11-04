@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
-import { signedPhotoUrl } from "@/lib/items-api";
+import { supabase } from "@/integrations/supabase/client";
 import { categoryIcon } from "@/lib/items";
 
 export function ItemPhoto({
+  itemId,
   path,
   category,
   alt,
   className = "",
   iconSize = "size-8",
 }: {
+  itemId: string;
   path?: string | undefined;
   category: string;
   alt: string;
@@ -24,13 +26,27 @@ export function ItemPhoto({
       setUrl(null);
       return;
     }
-    signedPhotoUrl(path).then((u) => {
-      if (!cancelled) setUrl(u);
-    });
+    (async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        const token = data.session?.access_token;
+        const headers: Record<string, string> = {};
+        if (token) headers["Authorization"] = `Bearer ${token}`;
+        const res = await fetch(
+          `/api/public/item-photo?itemId=${encodeURIComponent(itemId)}&path=${encodeURIComponent(path)}`,
+          { headers },
+        );
+        if (!res.ok) throw new Error("photo request failed");
+        const json = (await res.json()) as { url: string | null };
+        if (!cancelled) setUrl(json.url);
+      } catch {
+        if (!cancelled) setUrl(null);
+      }
+    })();
     return () => {
       cancelled = true;
     };
-  }, [path]);
+  }, [itemId, path]);
 
   if (url) {
     return (
