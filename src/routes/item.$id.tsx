@@ -97,6 +97,7 @@ function ItemPage() {
       <div className="mt-6 grid gap-8 lg:grid-cols-[1.6fr_1fr]">
         <article className="glass rounded-3xl p-6 sm:p-8">
           <ItemPhoto
+            itemId={item.id}
             path={item.photos[0] ?? undefined}
             category={item.category}
             alt={item.title}

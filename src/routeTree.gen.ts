@@ -17,6 +17,7 @@ import { Route as ReportLostRouteImport } from './routes/report-lost'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as ItemIdRouteImport } from './routes/item.$id'
+import { Route as ApiPublicItemPhotoRouteImport } from './routes/api/public/item-photo'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -58,6 +59,11 @@ const ItemIdRoute = ItemIdRouteImport.update({
   path: '/item/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicItemPhotoRoute = ApiPublicItemPhotoRouteImport.update({
+  id: '/api/public/item-photo',
+  path: '/api/public/item-photo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -68,6 +74,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
   '/item/$id': typeof ItemIdRoute
+  '/api/public/item-photo': typeof ApiPublicItemPhotoRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -78,6 +85,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
   '/item/$id': typeof ItemIdRoute
+  '/api/public/item-photo': typeof ApiPublicItemPhotoRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -89,6 +97,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
   '/item/$id': typeof ItemIdRoute
+  '/api/public/item-photo': typeof ApiPublicItemPhotoRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -101,6 +110,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/search'
     | '/item/$id'
+    | '/api/public/item-photo'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -111,6 +121,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/search'
     | '/item/$id'
+    | '/api/public/item-photo'
   id:
     | '__root__'
     | '/'
@@ -121,6 +132,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/search'
     | '/item/$id'
+    | '/api/public/item-photo'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -132,6 +144,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SearchRoute: typeof SearchRoute
   ItemIdRoute: typeof ItemIdRoute
+  ApiPublicItemPhotoRoute: typeof ApiPublicItemPhotoRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -192,6 +205,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ItemIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/item-photo': {
+      id: '/api/public/item-photo'
+      path: '/api/public/item-photo'
+      fullPath: '/api/public/item-photo'
+      preLoaderRoute: typeof ApiPublicItemPhotoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -204,6 +224,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SearchRoute: SearchRoute,
   ItemIdRoute: ItemIdRoute,
+  ApiPublicItemPhotoRoute: ApiPublicItemPhotoRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
